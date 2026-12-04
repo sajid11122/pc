@@ -1,0 +1,43 @@
+name: Build Windows Client EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+    paths:
+      - "windows-client/**"
+      - "scripts/**"
+      - ".github/workflows/main.yml"
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Build Windows Client
+        shell: pwsh
+        run: |
+          if (Test-Path "windows-client/build-exe.ps1") {
+            ./windows-client/build-exe.ps1
+          } elseif (Test-Path "scripts/build-exe.ps1") {
+            ./scripts/build-exe.ps1
+          } else {
+            dotnet publish windows-client/ScreenShareClient.csproj -c Release -o ./publish-exe
+          }
+
+      - name: Upload EXE Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Windows-Client-EXE
+          path: |
+            windows-client/**/bin/Release/**/*.exe
+            windows-client/**/publish/**/*.exe
+            publish-exe/**/*.exe
